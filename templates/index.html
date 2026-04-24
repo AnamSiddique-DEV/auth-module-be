@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BMI TrackPro</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+</head>
+<body>
+    <div id="app" class="app-container">
+        <!-- Login View -->
+        <div id="login-view" class="view active">
+            <div class="glass-panel login-panel">
+                <div class="logo">
+                    <div class="logo-icon">BMI</div>
+                    <h1>TrackPro</h1>
+                </div>
+                <p class="subtitle">Enter your credentials to continue</p>
+                <form id="login-form">
+                    <div class="input-group">
+                        <label for="email">Email Address</label>
+                        <input type="email" id="email" required placeholder="doctor@example.com">
+                    </div>
+                    <div class="input-group">
+                        <label for="password">Password</label>
+                        <input type="password" id="password" required placeholder="••••••••">
+                    </div>
+                    <div class="error-message" id="login-error"></div>
+                    <button type="submit" class="btn btn-primary" id="login-btn">
+                        <span>Sign In</span>
+                        <div class="loader hidden"></div>
+                    </button>
+                    <p style="text-align: center; margin-top: 1rem; font-size: 0.9rem;">
+                        Don't have an account? <a href="#" id="go-to-register" style="color: var(--primary-color);">Register here</a>
+                    </p>
+                </form>
+            </div>
+        </div>
+
+        <!-- Register View -->
+        <div id="register-view" class="view hidden">
+            <div class="glass-panel login-panel">
+                <div class="logo">
+                    <div class="logo-icon">BMI</div>
+                    <h1>TrackPro</h1>
+                </div>
+                <p class="subtitle">Register yourself</p>
+                <form id="register-form">
+                    <div class="input-group">
+                        <label for="reg-email">Email Address</label>
+                        <input type="email" id="reg-email" required placeholder="doctor@example.com">
+                    </div>
+                    <div class="input-group">
+                        <label for="reg-password">Password</label>
+                        <input type="password" id="reg-password" required placeholder="••••••••">
+                    </div>
+                    <div class="error-message" id="register-error"></div>
+                    <div class="success-message hidden" id="register-success" style="color: var(--success-color); text-align: center; margin-bottom: 1rem; font-size: 0.9rem;"></div>
+                    <button type="submit" class="btn btn-primary w-full" id="register-btn">
+                        <span>Register</span>
+                        <div class="loader hidden"></div>
+                    </button>
+                    <p style="text-align: center; margin-top: 1rem; font-size: 0.9rem;">
+                        Already have an account? <a href="#" id="go-to-login" style="color: var(--primary-color);">Login</a>
+                    </p>
+                </form>
+            </div>
+        </div>
+
+        <!-- Dashboard View -->
+        <div id="dashboard-view" class="view hidden">
+            <header class="dashboard-header">
+                <div class="logo">
+                    <div class="logo-icon small">BMI</div>
+                    <h2>TrackPro</h2>
+                </div>
+                <div class="user-controls">
+                    <button id="logout-btn" class="btn btn-secondary btn-small">Logout</button>
+                </div>
+            </header>
+
+            <main class="dashboard-content">
+                <!-- Patient List Section (Admin Only) -->
+                <section class="patients-section hidden" id="patients-section">
+                    <div class="section-header">
+                        <h3>All Patients</h3>
+                        <button id="new-patient-btn" class="btn btn-primary btn-small">+ New Patient</button>
+                    </div>
+                    <div class="patients-list" id="patients-list">
+                        <!-- Patients will be injected here -->
+                        <div class="loading-state">Loading patients...</div>
+                    </div>
+                </section>
+
+                <!-- Patient Detail / Calculator Section -->
+                <section class="calculator-section hidden" id="calculator-section">
+                    <div class="glass-panel calc-panel">
+                        <div class="calc-header">
+                            <h3 id="current-patient-name">Patient Details</h3>
+                            <button id="close-calc-btn" class="close-btn">&times;</button>
+                        </div>
+                        
+                        <div class="bmi-calculator">
+                            <h4>Calculate New BMI</h4>
+                            <form id="bmi-form">
+                                <div class="row">
+                                    <div class="input-group">
+                                        <label for="height-ft">Height (Feet)</label>
+                                        <input type="number" id="height-ft" required min="1" max="8" placeholder="e.g. 5">
+                                    </div>
+                                    <div class="input-group">
+                                        <label for="height-in">Height (Inches)</label>
+                                        <input type="number" id="height-in" required min="0" max="11" placeholder="e.g. 9">
+                                    </div>
+                                </div>
+                                <div class="row">
+                                    <div class="input-group">
+                                        <label for="weight">Weight (kg)</label>
+                                        <input type="number" step="0.1" id="weight" required placeholder="e.g. 70.5">
+                                    </div>
+                                </div>
+                                <button type="submit" class="btn btn-primary w-full">Calculate & Save</button>
+                            </form>
+
+                            <div id="bmi-result" class="bmi-result hidden">
+                                <div class="result-circle">
+                                    <span id="bmi-value-display">22.5</span>
+                                </div>
+                                <h4 id="bmi-category-display">Normal</h4>
+                            </div>
+                        </div>
+
+                        <div class="history-section">
+                            <h4>BMI History</h4>
+                            <div class="history-list" id="history-list">
+                                <!-- History records will be injected here -->
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+            </main>
+        </div>
+
+        <!-- Modals -->
+        <div id="new-patient-modal" class="modal hidden">
+            <div class="modal-content glass-panel">
+                <div class="modal-header">
+                    <h3>Add New Patient</h3>
+                    <button class="close-modal-btn">&times;</button>
+                </div>
+                <form id="new-patient-form">
+                    <div class="input-group">
+                        <label for="p-first-name">First Name</label>
+                        <input type="text" id="p-first-name" required>
+                    </div>
+                    <div class="input-group">
+                        <label for="p-last-name">Last Name</label>
+                        <input type="text" id="p-last-name" required>
+                    </div>
+                    <div class="row">
+                        <div class="input-group">
+                            <label for="p-dob">Date of Birth</label>
+                            <input type="date" id="p-dob" required>
+                        </div>
+                        <div class="input-group">
+                            <label for="p-gender">Gender</label>
+                            <select id="p-gender">
+                                <option value="M">Male</option>
+                                <option value="F">Female</option>
+                                <option value="O">Other</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-full">Save Patient</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Application Script -->
+    <script src="{% static 'js/app.js' %}"></script>
+</body>
+</html>

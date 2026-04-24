@@ -1,6 +1,6 @@
 from django.shortcuts import render
-from .models import Student
-from .serializers import StudentSerializer
+from .models import Student, Patient, BMIRecord
+from .serializers import StudentSerializer, PatientSerializer, BMIRecordSerializer
 from rest_framework import filters
 from django.contrib.auth.models import User
 from django.contrib.auth.tokens import default_token_generator
@@ -83,3 +83,53 @@ from .serializers import EmailTokenObtainPairSerializer
 
 class EmailTokenObtainPairView(TokenObtainPairView):
     serializer_class = EmailTokenObtainPairSerializer
+
+class PatientListCreateView(generics.ListCreateAPIView):
+    serializer_class = PatientSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        if self.request.user.is_staff or self.request.user.is_superuser:
+            return Patient.objects.all()
+        return Patient.objects.filter(user=self.request.user)
+
+    def perform_create(self, serializer):
+        serializer.save(user=self.request.user)
+
+class PatientDetailView(generics.RetrieveUpdateDestroyAPIView):
+    serializer_class = PatientSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        if self.request.user.is_staff or self.request.user.is_superuser:
+            return Patient.objects.all()
+        return Patient.objects.filter(user=self.request.user)
+
+class BMIRecordListCreateView(generics.ListCreateAPIView):
+    serializer_class = BMIRecordSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        patient_id = self.kwargs.get('patient_id')
+        if self.request.user.is_staff or self.request.user.is_superuser:
+            return BMIRecord.objects.filter(patient__id=patient_id).order_by('-recorded_at')
+        return BMIRecord.objects.filter(patient__id=patient_id, patient__user=self.request.user).order_by('-recorded_at')
+
+    def perform_create(self, serializer):
+        patient_id = self.kwargs.get('patient_id')
+        from django.shortcuts import get_object_or_404
+        if self.request.user.is_staff or self.request.user.is_superuser:
+            patient = get_object_or_404(Patient, id=patient_id)
+        else:
+            patient = get_object_or_404(Patient, id=patient_id, user=self.request.user)
+        serializer.save(patient=patient)
+
+class BMIRecordDetailView(generics.RetrieveUpdateDestroyAPIView):
+    serializer_class = BMIRecordSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        patient_id = self.kwargs.get('patient_id')
+        if self.request.user.is_staff or self.request.user.is_superuser:
+            return BMIRecord.objects.filter(patient__id=patient_id)
+        return BMIRecord.objects.filter(patient__id=patient_id, patient__user=self.request.user)

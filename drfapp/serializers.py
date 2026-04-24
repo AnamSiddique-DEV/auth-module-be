@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Student
+from .models import Student, Patient, BMIRecord
 from django.contrib.auth.models import User
 class StudentSerializer(serializers.ModelSerializer):
     class Meta:
@@ -20,6 +20,12 @@ class RegisterSerializer(serializers.ModelSerializer):
             email=validated_data['email'],
             password=validated_data['password'],
             is_active=False  # Crucial: User cannot login yet
+        )
+        # Automatically create a Patient profile for the new user
+        Patient.objects.create(
+            user=user,
+            first_name=validated_data['email'].split('@')[0],
+            last_name=''
         )
         return user
 
@@ -43,6 +49,14 @@ class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
         # the email in the username field during registration, this works flawlessly!
         user = authenticate(request=self.context.get('request'), username=email, password=password)
         
+        # Fallback for superusers created via CLI where username != email
+        if user is None:
+            try:
+                user_obj = User.objects.get(email=email)
+                user = authenticate(request=self.context.get('request'), username=user_obj.username, password=password)
+            except User.DoesNotExist:
+                pass
+        
         if user is None or not user.is_active:
             raise exceptions.AuthenticationFailed('No active account found with the given credentials')
 
@@ -52,5 +66,20 @@ class EmailTokenObtainPairSerializer(TokenObtainPairSerializer):
         data = {
             'refresh': str(refresh),
             'access': str(refresh.access_token),
+            'is_admin': user.is_staff or user.is_superuser
         }
         return data
+
+class BMIRecordSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = BMIRecord
+        fields = '__all__'
+        read_only_fields = ('patient',)
+
+class PatientSerializer(serializers.ModelSerializer):
+    bmi_records = BMIRecordSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = Patient
+        fields = '__all__'
+        read_only_fields = ('user',)
